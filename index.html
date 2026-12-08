@@ -1,30 +1,455 @@
-
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Marco's Watch History Migration</title>
-  <style>
-    body {
-      background: #101318;
-      color: #fff;
-      font-family: Arial, sans-serif;
-      display: grid;
-      place-items: center;
-      min-height: 90vh;
-      text-align: center;
-    }
-    main { padding: 24px; }
-    h1 { color: #fff; }
-    p { color: #aab2c0; }
-  </style>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101318">
+<title>Marco's Watch History Migration</title>
+<style>
+:root{color-scheme:dark;--bg:#0b0e13;--panel:#141a22;--panel2:#1a222d;--line:#293342;--text:#eef2f7;--muted:#9aa7b6;--green:#43c69a;--blue:#7aa7ff;--red:#ff7777;--amber:#e9bd65}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -20%,#1b2936 0,transparent 50%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+.wrap{max-width:1040px;margin:0 auto;padding:34px 20px 64px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:30px}.brand{display:flex;align-items:center;gap:12px}.mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#38c69a,#4d83d9);display:grid;place-items:center;font-weight:900;color:#07120f;font-size:20px}.brand small{display:block;color:var(--muted);font-size:12px}.pill{border:1px solid var(--line);border-radius:99px;padding:6px 11px;color:var(--muted);font-size:12px}
+h1{font-size:clamp(27px,4vw,40px);line-height:1.12;margin:0 0 10px;letter-spacing:-1.2px}h2{font-size:18px;margin:0 0 14px}h3{font-size:14px;margin:0 0 8px}.lead{color:var(--muted);max-width:680px;margin:0 0 26px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.card{background:linear-gradient(180deg,#171e28,#121820);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 12px 36px #0002}.wide{grid-column:1/-1}.service-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}.service{display:flex;align-items:center;gap:10px;font-weight:700}.service-icon{width:34px;height:34px;border-radius:10px;background:var(--panel2);display:grid;place-items:center;font-size:17px}.status{font-size:12px;color:var(--muted)}.status.ok{color:var(--green)}.status.bad{color:var(--red)}
+button{border:0;border-radius:11px;padding:11px 15px;background:#26374a;color:var(--text);font:600 14px inherit;cursor:pointer;transition:.15s}button:hover{filter:brightness(1.15)}button:disabled{opacity:.45;cursor:not-allowed}.primary{background:linear-gradient(135deg,#2dbb8c,#278f79);color:#061510}.secondary{border:1px solid var(--line);background:#1b2531}.danger{background:#42262b;color:#ffc4c4}.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}.hint{font-size:12px;color:var(--muted);margin:10px 0 0}.notice{border:1px solid #65502b;background:#302718;color:#efd6a1;border-radius:12px;padding:12px 14px;font-size:13px;margin:18px 0}.notice.good{border-color:#245c4b;background:#142b25;color:#b5f0d8}.notice.error{border-color:#6b3434;background:#301b20;color:#ffc4c4}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.stat{padding:14px;background:#0f151d;border:1px solid var(--line);border-radius:12px}.stat strong{display:block;font-size:25px;line-height:1.2}.stat span{font-size:12px;color:var(--muted)}
+.progress{height:8px;background:#0c1118;border-radius:20px;overflow:hidden;margin:14px 0}.progress>div{height:100%;width:0;background:linear-gradient(90deg,#2dbb8c,#7aa7ff);transition:width .25s}
+.log{max-height:210px;overflow:auto;background:#0c1118;border:1px solid var(--line);border-radius:12px;padding:12px;font:12px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;color:#b9c5d2;white-space:pre-wrap}.muted{color:var(--muted)}.small{font-size:12px}.checkrow{display:flex;gap:9px;align-items:flex-start;margin:10px 0;color:#d4dce6;font-size:13px}.checkrow input{margin-top:4px;accent-color:#35bb8d}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;font-size:13px}td,th{padding:10px 9px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--muted);font-weight:600}.right{text-align:right}
+footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#91b6ff}
+@media(max-width:700px){.wrap{padding:22px 14px 48px}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.stats{grid-template-columns:repeat(2,1fr)}.top{align-items:flex-start}}
+</style>
 </head>
 <body>
-  <main>
-    <h1>Watch History Migration</h1>
-    <p>Simkl to Trakt</p>
-    <p>Application setup in progress.</p>
-  </main>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><div class="mark">M</div><div><strong>Marco's Watch History Migration</strong><small>Personal migration utility · Simkl → Trakt</small></div></div>
+    <span class="pill">v0.1 · Private tool</span>
+  </div>
+
+  <h1>Move your watch history.<br><span style="color:#8ca8c8">Keep your progress.</span></h1>
+  <p class="lead">Connect both accounts, review what will be transferred, then run a controlled import. The app runs in your browser with a lightweight Cloudflare Worker proxy; your client IDs are public app identifiers and your OAuth tokens stay in this browser session.</p>
+
+  <div class="notice">Safety first: this version imports watched movies, watched TV/anime episodes, and ratings. It does not delete or modify anything in Simkl. Existing Trakt history and ratings are checked before writing. Rewatches are not recreated as separate sessions in this first version.</div>
+
+  <div class="grid">
+    <section class="card">
+      <div class="service-head"><div class="service"><span class="service-icon">S</span> Simkl source</div><span id="simklStatus" class="status">Not connected</span></div>
+      <p class="muted small">Authorize read access to your Simkl library.</p>
+      <div class="actions"><button id="connectSimkl" class="primary">Connect Simkl</button><button id="disconnectSimkl" class="secondary" disabled>Disconnect</button></div>
+      <p class="hint">AUTH V2 · OAuth 2.0 + PKCE (S256)</p>
+    </section>
+    <section class="card">
+      <div class="service-head"><div class="service"><span class="service-icon">T</span> Trakt destination</div><span id="traktStatus" class="status">Not connected</span></div>
+      <p class="muted small">Authorize permission to add history and ratings to Trakt.</p>
+      <div class="actions"><button id="connectTrakt" class="primary">Connect Trakt</button><button id="disconnectTrakt" class="secondary" disabled>Disconnect</button></div>
+      <p class="hint">Development app · Authorization Code + PKCE (S256)</p>
+    </section>
+
+    <section class="card wide">
+      <div class="service-head"><h2>Migration options</h2><span class="status">Review before writing</span></div>
+      <label class="checkrow"><input id="includeMovies" type="checkbox" checked> <span><strong>Movies</strong><br><span class="muted">Watched movies and their last-watched dates</span></span></label>
+      <label class="checkrow"><input id="includeShows" type="checkbox" checked> <span><strong>TV shows & anime</strong><br><span class="muted">Watched episodes with episode-level dates when Simkl provides them</span></span></label>
+      <label class="checkrow"><input id="includeRatings" type="checkbox" checked> <span><strong>Personal ratings</strong><br><span class="muted">Transfer Simkl's 1–10 ratings only where Trakt has no existing rating</span></span></label>
+      <label class="checkrow"><input id="skipExisting" type="checkbox" checked disabled> <span><strong>Skip existing Trakt records</strong><br><span class="muted">Always enabled to reduce duplicates and protect existing data</span></span></label>
+      <div class="actions"><button id="analyze" class="primary" disabled>1 · Analyze Simkl library</button><button id="clearPreview" class="secondary" disabled>Clear preview</button></div>
+    </section>
+
+    <section class="card wide" id="previewCard" hidden>
+      <div class="service-head"><h2>Migration preview</h2><span id="previewStatus" class="status">Ready for review</span></div>
+      <div class="stats">
+        <div class="stat"><strong id="movieCount">0</strong><span>Movies to add</span></div>
+        <div class="stat"><strong id="episodeCount">0</strong><span>Episodes to add</span></div>
+        <div class="stat"><strong id="ratingCount">0</strong><span>Ratings to add</span></div>
+        <div class="stat"><strong id="skippedCount">0</strong><span>Already present / unmatched</span></div>
+      </div>
+      <div class="notice good" id="previewNote">Review the totals before starting. No Trakt data has been changed yet.</div>
+      <div class="actions"><button id="migrate" class="primary">2 · Start migration</button><button id="exportReport" class="secondary">Export preview JSON</button></div>
+    </section>
+
+    <section class="card wide" id="progressCard" hidden>
+      <div class="service-head"><h2>Migration progress</h2><span id="progressLabel" class="status">Waiting</span></div>
+      <div class="progress"><div id="progressBar"></div></div>
+      <div id="progressText" class="muted small">0%</div>
+      <div class="log" id="log" aria-live="polite">Ready.</div>
+    </section>
+  </div>
+
+  <footer>Independent personal tool. Simkl and Trakt are separate services; this app is not endorsed or certified by Trakt.</footer>
+</div>
+<script>
+(() => {
+  "use strict";
+  const CFG = {
+    simklClientId: "8b29567f266327d221366507959a39471272d47039dfbd088649e51271342e06",
+    traktClientId: "77w3g5p5odSEkFMa-IfpxbfxlOTH7cCb3UFTZ9P6rvw",
+    redirectUri: location.origin + location.pathname,
+    simklApi: "https://api.simkl.com",
+    traktApi: "https://api.trakt.tv",
+    // Replace this with your deployed Cloudflare Worker URL before publishing.
+    proxyBase: "https://YOUR-WORKER.workers.dev",
+    appName: "marco-watch-history-migration",
+    appVersion: "0.1.0"
+  };
+  const $ = id => document.getElementById(id);
+  const state = {
+    simklToken: null, traktToken: null,
+    simklData: null, plan: null, report: null,
+    running: false
+  };
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+  const randomVerifier = () => b64url(crypto.getRandomValues(new Uint8Array(32)));
+  async function challengeFor(verifier) {
+    return b64url(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier))));
+  }
+  function log(message, kind="info") {
+    const el = $("log");
+    const prefix = kind === "error" ? "ERROR" : kind === "ok" ? "OK" : "INFO";
+    el.textContent += `\n[${new Date().toLocaleTimeString()}] ${prefix}  ${message}`;
+    el.scrollTop = el.scrollHeight;
+  }
+  function setStatus(which, connected) {
+    const el = $(which + "Status");
+    el.textContent = connected ? "Connected" : "Not connected";
+    el.className = "status " + (connected ? "ok" : "");
+    $(which === "simkl" ? "connectSimkl" : "connectTrakt").disabled = connected;
+    $(which === "simkl" ? "disconnectSimkl" : "disconnectTrakt").disabled = !connected;
+    $("analyze").disabled = !(state.simklToken && state.traktToken) || state.running;
+  }
+  function showError(message) {
+    const card = $("progressCard");
+    card.hidden = false;
+    log(message, "error");
+    $("progressLabel").textContent = "Needs attention";
+    $("progressLabel").className = "status bad";
+  }
+  async function startOAuth(provider) {
+    if (!crypto.subtle) throw new Error("Secure Web Crypto is unavailable. Open the HTTPS GitHub Pages URL in a modern browser.");
+    const verifier = randomVerifier();
+    const challenge = await challengeFor(verifier);
+    const stateValue = b64url(crypto.getRandomValues(new Uint8Array(24)));
+    sessionStorage.setItem("migrate_oauth", JSON.stringify({provider, verifier, state: stateValue, redirectUri: CFG.redirectUri}));
+    let url;
+    if (provider === "simkl") {
+      const p = new URLSearchParams({
+        response_type: "code", client_id: CFG.simklClientId,
+        redirect_uri: CFG.redirectUri, code_challenge: challenge,
+        code_challenge_method: "S256", state: stateValue,
+        "app-name": CFG.appName, "app-version": CFG.appVersion
+      });
+      url = "https://simkl.com/oauth/authorize?" + p.toString();
+    } else {
+      const p = new URLSearchParams({
+        response_type: "code", client_id: CFG.traktClientId,
+        redirect_uri: CFG.redirectUri, code_challenge: challenge,
+        code_challenge_method: "S256", state: stateValue
+      });
+      url = "https://auth.trakt.tv/oauth/authorize?" + p.toString();
+    }
+    location.assign(url);
+  }
+  async function handleOAuthCallback() {
+    const qs = new URLSearchParams(location.search);
+    const code = qs.get("code");
+    if (!code) return;
+    const saved = sessionStorage.getItem("migrate_oauth");
+    if (!saved) return;
+    const flow = JSON.parse(saved);
+    if (qs.get("state") !== flow.state) {
+      sessionStorage.removeItem("migrate_oauth");
+      showError("OAuth state did not match. The sign-in response was rejected. Please connect again.");
+      return;
+    }
+    try {
+      log(`Completing ${flow.provider} authorization…`);
+      const endpoint = flow.provider === "simkl"
+        ? `${CFG.proxyBase}/simkl/oauth/token`
+        : `${CFG.proxyBase}/trakt/oauth/token`;
+      const body = {
+        code, client_id: flow.provider === "simkl" ? CFG.simklClientId : CFG.traktClientId,
+        code_verifier: flow.verifier, redirect_uri: flow.redirectUri,
+        grant_type: "authorization_code"
+      };
+      const response = await fetch(endpoint, {
+        method: "POST", headers: {"Content-Type":"application/json"},
+        body: JSON.stringify(body)
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok || !data.access_token) throw new Error(data.error_description || data.error || `Token exchange failed (${response.status})`);
+      if (flow.provider === "simkl") state.simklToken = data.access_token;
+      else state.traktToken = data.access_token;
+      sessionStorage.setItem(flow.provider + "_token", data.access_token);
+      log(`${flow.provider === "simkl" ? "Simkl" : "Trakt"} connected.`, "ok");
+      sessionStorage.removeItem("migrate_oauth");
+      history.replaceState({}, document.title, CFG.redirectUri);
+      setStatus(flow.provider, true);
+    } catch (err) {
+      showError(`${flow.provider} sign-in failed: ${err.message}. Start a fresh sign-in; authorization codes can only be used once.`);
+      sessionStorage.removeItem("migrate_oauth");
+      history.replaceState({}, document.title, CFG.redirectUri);
+    }
+  }
+  async function simklGet(path, token) {
+    const url = new URL(CFG.simklApi + path);
+    url.searchParams.set("client_id", CFG.simklClientId);
+    url.searchParams.set("app-name", CFG.appName);
+    url.searchParams.set("app-version", CFG.appVersion);
+    const proxyUrl = `${CFG.proxyBase}/simkl/api${url.pathname}${url.search}`;
+    const r = await fetch(proxyUrl, {headers: {"Authorization":`Bearer ${token}`, "Content-Type":"application/json"}});
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`Simkl ${path}: ${data.message || data.error || r.status}`);
+    return data;
+  }
+  async function traktRequest(path, method="GET", body=null, withMeta=false) {
+    const headers = {
+      "Content-Type":"application/json", "trakt-api-version":"2",
+      "trakt-api-key":CFG.traktClientId, "Authorization":`Bearer ${state.traktToken}`
+    };
+    const r = await fetch(`${CFG.proxyBase}/trakt/api${path}`, {method, headers, body:body ? JSON.stringify(body) : undefined});
+    const data = r.status === 204 ? null : await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(`Trakt ${method} ${path}: ${data?.error_description || data?.error || data?.message || r.status}`);
+    return withMeta ? {data, pages:Number(r.headers.get("X-Pagination-Page-Count") || 1)} : data;
+  }
+  async function traktGetAll(path) {
+    const all = [];
+    let page = 1, pages = 1;
+    do {
+      const separator = path.includes("?") ? "&" : "?";
+      const result = await traktRequest(`${path}${separator}page=${page}&limit=250`, "GET", null, true);
+      if (Array.isArray(result.data)) all.push(...result.data);
+      pages = result.pages;
+      page++;
+    } while (page <= pages && page <= 50);
+    return all;
+  }
+  function mediaIds(item) {
+    const ids = item?.ids || {};
+    const out = {};
+    if (ids.trakt) out.trakt = ids.trakt;
+    if (ids.slug) out.slug = ids.slug;
+    if (ids.imdb) out.imdb = ids.imdb;
+    if (ids.tmdb) out.tmdb = Number(ids.tmdb) || ids.tmdb;
+    if (ids.tvdb) out.tvdb = Number(ids.tvdb) || ids.tvdb;
+    return out;
+  }
+  function itemKey(ids) {
+    return ids.trakt ? `trakt:${ids.trakt}` : ids.tmdb ? `tmdb:${ids.tmdb}` : ids.imdb ? `imdb:${ids.imdb}` : ids.tvdb ? `tvdb:${ids.tvdb}` : "";
+  }
+  function unwrapRows(data, key) { return Array.isArray(data?.[key]) ? data[key] : []; }
+  function movieRows(data) {
+    return unwrapRows(data,"movies").map(row => ({row, media:row.movie || row, ids:mediaIds(row.movie || row)}))
+      .filter(x => Object.keys(x.ids).length);
+  }
+  function showRows(data, bucket) {
+    return unwrapRows(data,bucket).map(row => ({row, media:row.show || row.anime || row, ids:mediaIds(row.show || row.anime || row)}))
+      .filter(x => Object.keys(x.ids).length);
+  }
+  function flattenEpisodes(row) {
+    const seasons = Array.isArray(row.seasons) ? row.seasons : [];
+    const result = [];
+    for (const season of seasons) {
+      for (const ep of (season.episodes || [])) {
+        if (ep.watched_at || ep.last_watched_at || ep.watched === true) {
+          result.push({season:Number(season.number), number:Number(ep.number), watched_at:ep.watched_at || ep.last_watched_at || row.last_watched_at || undefined});
+        }
+      }
+    }
+    return result.filter(e => Number.isFinite(e.season) && Number.isFinite(e.number));
+  }
+  async function fetchSimklLibrary() {
+    const types = ["movies","shows","anime"];
+    const result = {};
+    for (const type of types) {
+      log(`Reading Simkl ${type}…`);
+      const qs = type === "shows" || type === "anime"
+        ? "?extended=full&episode_watched_at=yes&include_all_episodes=yes"
+        : "";
+      result[type] = await simklGet(`/sync/all-items/${type}${qs}`, state.simklToken);
+      await sleep(250);
+    }
+    return result;
+  }
+  async function fetchTraktExisting() {
+    log("Checking existing Trakt history and ratings…");
+    const [movies, shows, movieRatings, showRatings] = await Promise.all([
+      traktGetAll("/sync/history/movies"),
+      traktGetAll("/sync/history/shows"),
+      traktGetAll("/sync/ratings/movies"),
+      traktGetAll("/sync/ratings/shows")
+    ]);
+    const movieKeys = new Set(), episodeKeys = new Set(), ratedMovieKeys = new Set(), ratedShowKeys = new Set();
+    for (const entry of Array.isArray(movies) ? movies : []) {
+      const item = entry.movie || entry;
+      const key = itemKey(item.ids || {});
+      if (key) movieKeys.add(key);
+    }
+    for (const entry of Array.isArray(shows) ? shows : []) {
+      const show = entry.show || entry;
+      const key = itemKey(show.ids || {});
+      if (!key) continue;
+      for (const season of (entry.seasons || [])) for (const ep of (season.episodes || [])) {
+        episodeKeys.add(`${key}:s${season.number}e${ep.number}`);
+      }
+    }
+    for (const entry of Array.isArray(movieRatings) ? movieRatings : []) {
+      const key = itemKey((entry.movie || entry).ids || {});
+      if (key) ratedMovieKeys.add(key);
+    }
+    for (const entry of Array.isArray(showRatings) ? showRatings : []) {
+      const key = itemKey((entry.show || entry).ids || {});
+      if (key) ratedShowKeys.add(key);
+    }
+    return {movieKeys, episodeKeys, ratedMovieKeys, ratedShowKeys};
+  }
+  async function analyze() {
+    if (!state.simklToken || !state.traktToken) return;
+    state.running = true;
+    $("analyze").disabled = true;
+    $("previewCard").hidden = true;
+    $("progressCard").hidden = false;
+    $("log").textContent = "Starting analysis…";
+    $("progressLabel").textContent = "Analyzing";
+    try {
+      const [library, existing] = await Promise.all([fetchSimklLibrary(), fetchTraktExisting()]);
+      state.simklData = library;
+      const plan = {movies:[], shows:[], movieRatings:[], showRatings:[], skipped:0, counts:{movies:0,episodes:0,ratings:0}};
+      const includeMovies = $("includeMovies").checked;
+      const includeShows = $("includeShows").checked;
+      const includeRatings = $("includeRatings").checked;
+      if (includeMovies) {
+        for (const x of movieRows(library.movies)) {
+          const key = itemKey(x.ids);
+          const watchedAt = x.row.last_watched_at || x.row.movie?.last_watched_at || undefined;
+          if (!watchedAt && x.row.status !== "completed") continue;
+          if (existing.movieKeys.has(key)) { plan.skipped++; }
+          else plan.movies.push({ids:x.ids, watched_at:watchedAt});
+          if (includeRatings && Number(x.row.user_rating) >= 1 && Number(x.row.user_rating) <= 10) {
+            if (existing.ratedMovieKeys.has(key)) plan.skipped++;
+            else plan.movieRatings.push({ids:x.ids, rating:Number(x.row.user_rating)});
+          }
+        }
+      }
+      if (includeShows) {
+        const allShows = [...showRows(library.shows,"shows"), ...showRows(library.anime,"anime")];
+        const grouped = new Map();
+        for (const x of allShows) {
+          const key = itemKey(x.ids);
+          const eps = flattenEpisodes(x.row);
+          if (!grouped.has(key)) grouped.set(key,{ids:x.ids,seasons:new Map(),row:x.row});
+          const target = grouped.get(key);
+          for (const ep of eps) {
+            const epKey = `${key}:s${ep.season}e${ep.number}`;
+            if (existing.episodeKeys.has(epKey)) { plan.skipped++; continue; }
+            if (!target.seasons.has(ep.season)) target.seasons.set(ep.season,[]);
+            target.seasons.get(ep.season).push({number:ep.number, watched_at:ep.watched_at});
+          }
+          if (includeRatings && Number(x.row.user_rating) >= 1 && Number(x.row.user_rating) <= 10) {
+            if (existing.ratedShowKeys.has(key)) plan.skipped++;
+            else plan.showRatings.push({ids:x.ids,rating:Number(x.row.user_rating)});
+          }
+        }
+        for (const g of grouped.values()) {
+          const seasons = [...g.seasons.entries()].map(([number,episodes]) => ({number,episodes}));
+          if (seasons.length) plan.shows.push({ids:g.ids,seasons});
+          else if (g.row.status === "completed") plan.skipped++;
+        }
+      }
+      plan.counts.movies = plan.movies.length;
+      plan.counts.episodes = plan.shows.reduce((n,s) => n+s.seasons.reduce((m,ss)=>m+ss.episodes.length,0),0);
+      plan.counts.ratings = plan.movieRatings.length + plan.showRatings.length;
+      state.plan = plan;
+      $("movieCount").textContent = plan.counts.movies.toLocaleString();
+      $("episodeCount").textContent = plan.counts.episodes.toLocaleString();
+      $("ratingCount").textContent = plan.counts.ratings.toLocaleString();
+      $("skippedCount").textContent = plan.skipped.toLocaleString();
+      $("previewCard").hidden = false;
+      $("previewStatus").textContent = "Ready for review";
+      $("progressLabel").textContent = "Analysis complete";
+      $("progressBar").style.width = "100%";
+      $("progressText").textContent = "Analysis complete · No changes made to Trakt";
+      $("migrate").disabled = !(plan.counts.movies || plan.counts.episodes || plan.counts.ratings);
+      $("clearPreview").disabled = false;
+      log(`Analysis complete: ${plan.counts.movies} movies, ${plan.counts.episodes} episodes, ${plan.counts.ratings} ratings queued. ${plan.skipped} existing/unavailable records skipped.`, "ok");
+    } catch (err) {
+      showError(err.message);
+    } finally {
+      state.running = false;
+      $("analyze").disabled = !(state.simklToken && state.traktToken);
+    }
+  }
+  async function postInChunks(path, items, key) {
+    const chunks = [];
+    for (let i=0;i<items.length;i+=100) chunks.push(items.slice(i,i+100));
+    for (let i=0;i<chunks.length;i++) {
+      await traktRequest(path,"POST",{[key]:chunks[i]});
+      log(`Sent ${Math.min((i+1)*100,items.length)} / ${items.length} ${key}.`,"ok");
+      await sleep(1100);
+    }
+  }
+  async function migrate() {
+    if (!state.plan || state.running) return;
+    if (!confirm("Start importing the previewed records into Trakt? This will add history and missing ratings to your Trakt account. It will not change Simkl.")) return;
+    state.running = true;
+    $("migrate").disabled = true;
+    $("progressCard").hidden = false;
+    $("progressLabel").textContent = "Migrating";
+    $("progressLabel").className = "status";
+    $("log").textContent = "Migration started.";
+    const p = state.plan;
+    let done = 0, total = (p.movies.length ? 1 : 0) + (p.shows.length ? 1 : 0) + (p.movieRatings.length ? 1 : 0) + (p.showRatings.length ? 1 : 0);
+    const tick = () => {done++; const pct = Math.round(done/Math.max(total,1)*100); $("progressBar").style.width=pct+"%"; $("progressText").textContent=pct+"%";};
+    try {
+      if (p.movies.length) { await postInChunks("/sync/history",p.movies,"movies"); tick(); }
+      if (p.shows.length) { await postInChunks("/sync/history",p.shows,"shows"); tick(); }
+      if (p.movieRatings.length) { await postInChunks("/sync/ratings",p.movieRatings,"movies"); tick(); }
+      if (p.showRatings.length) { await postInChunks("/sync/ratings",p.showRatings,"shows"); tick(); }
+      state.report = {completedAt:new Date().toISOString(), counts:p.counts, skipped:p.skipped};
+      $("progressLabel").textContent = "Completed";
+      $("progressLabel").className = "status ok";
+      log("Migration finished. Review your Trakt account to verify the imported records.", "ok");
+      $("previewNote").textContent = "Migration finished. The report can be exported for your records.";
+      $("exportReport").textContent = "Export migration report";
+    } catch (err) {
+      $("progressLabel").textContent = "Partially completed";
+      $("progressLabel").className = "status bad";
+      log(`${err.message}. Some earlier batches may already have been applied. Re-analyze before retrying; existing records will be checked again.`, "error");
+    } finally {
+      state.running = false;
+      $("migrate").disabled = false;
+    }
+  }
+  function clearPreview() {
+    state.plan = null;
+    $("previewCard").hidden = true;
+    $("progressCard").hidden = true;
+    $("clearPreview").disabled = true;
+  }
+  function exportJson() {
+    const payload = state.report || (state.plan ? {preview:true,generatedAt:new Date().toISOString(),counts:state.plan.counts,skipped:state.plan.skipped} : {});
+    const blob = new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
+    const a = document.createElement("a"); a.href=URL.createObjectURL(blob); a.download="simkl-trakt-migration-report.json"; a.click(); URL.revokeObjectURL(a.href);
+  }
+  function restoreSession() {
+    state.simklToken = sessionStorage.getItem("simkl_token");
+    state.traktToken = sessionStorage.getItem("trakt_token");
+    setStatus("simkl",!!state.simklToken); setStatus("trakt",!!state.traktToken);
+  }
+  function disconnect(provider) {
+    state[provider+"Token"] = null;
+    sessionStorage.removeItem(provider+"_token");
+    setStatus(provider,false);
+    clearPreview();
+    log(`${provider} disconnected from this browser session.`);
+  }
+  $("connectSimkl").addEventListener("click",()=>startOAuth("simkl").catch(e=>showError(e.message)));
+  $("connectTrakt").addEventListener("click",()=>startOAuth("trakt").catch(e=>showError(e.message)));
+  $("disconnectSimkl").addEventListener("click",()=>disconnect("simkl"));
+  $("disconnectTrakt").addEventListener("click",()=>disconnect("trakt"));
+  $("analyze").addEventListener("click",analyze);
+  $("migrate").addEventListener("click",migrate);
+  $("clearPreview").addEventListener("click",clearPreview);
+  $("exportReport").addEventListener("click",exportJson);
+  handleOAuthCallback().then(restoreSession).catch(e=>showError(e.message));
+})();
+</script>
 </body>
 </html>
