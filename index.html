@@ -35,7 +35,7 @@ footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#9
       <div class="service-head"><div class="service"><span class="service-icon">S</span> Simkl source</div><span id="simklStatus" class="status">Not connected</span></div>
       <p class="muted small">Authorize read access to your Simkl library.</p>
       <div class="actions"><button id="connectSimkl" class="primary">Connect Simkl</button><button id="disconnectSimkl" class="secondary" disabled>Disconnect</button></div>
-      <p class="hint">AUTH V2 · OAuth 2.0 + PKCE (S256)</p>
+      <p class="hint">AUTH V2 · OAuth 2.0 + PKCE (S256) · Requires a new V2 app ID</p>
     </section>
     <section class="card">
       <div class="service-head"><div class="service"><span class="service-icon">T</span> Trakt destination</div><span id="traktStatus" class="status">Not connected</span></div>
@@ -85,7 +85,7 @@ footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#9
     simklApi: "https://api.simkl.com",
     traktApi: "https://api.trakt.tv",
     // Replace this with your deployed Cloudflare Worker URL before publishing.
-    proxyBase: "https://YOUR-WORKER.workers.dev",
+    proxyBase: "https://YOUR-WORKER.YOUR-SUBDOMAIN.workers.dev",
     appName: "marco-watch-history-migration",
     appVersion: "0.1.0"
   };
@@ -124,19 +124,26 @@ footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#9
   }
   async function startOAuth(provider) {
     if (!crypto.subtle) throw new Error("Secure Web Crypto is unavailable. Open the HTTPS GitHub Pages URL in a modern browser.");
+    if (!CFG.proxyBase || CFG.proxyBase.includes("YOUR-WORKER")) throw new Error("Set CFG.proxyBase to your deployed Cloudflare Worker URL first.");
     const verifier = randomVerifier();
     const challenge = await challengeFor(verifier);
     const stateValue = b64url(crypto.getRandomValues(new Uint8Array(24)));
     sessionStorage.setItem("migrate_oauth", JSON.stringify({provider, verifier, state: stateValue, redirectUri: CFG.redirectUri}));
     let url;
     if (provider === "simkl") {
+      if (!CFG.simklClientId || CFG.simklClientId.includes("PASTE_")) {
+        throw new Error("Add your NEW Simkl AUTH V2 client ID in CFG.simklClientId first. AUTH V1 client IDs cannot be used with /oauth2 endpoints.");
+      }
+      if (!CFG.proxyBase || CFG.proxyBase.includes("YOUR-WORKER")) {
+        throw new Error("Add your deployed Cloudflare Worker URL in CFG.proxyBase first.");
+      }
       const p = new URLSearchParams({
         response_type: "code", client_id: CFG.simklClientId,
         redirect_uri: CFG.redirectUri, code_challenge: challenge,
         code_challenge_method: "S256", state: stateValue,
-        "app-name": CFG.appName, "app-version": CFG.appVersion
+        scope: "media:read"
       });
-      url = "https://simkl.com/oauth/authorize?" + p.toString();
+      url = "https://simkl.com/oauth2/authorize?" + p.toString();
     } else {
       const p = new URLSearchParams({
         response_type: "code", client_id: CFG.traktClientId,
@@ -150,6 +157,12 @@ footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#9
   async function handleOAuthCallback() {
     const qs = new URLSearchParams(location.search);
     const code = qs.get("code");
+    if (qs.get("error")) {
+      showError(`${qs.get("error")}: ${qs.get("error_description") || "Authorization was not completed."}`);
+      sessionStorage.removeItem("migrate_oauth");
+      history.replaceState({}, document.title, CFG.redirectUri);
+      return;
+    }
     if (!code) return;
     const saved = sessionStorage.getItem("migrate_oauth");
     if (!saved) return;
@@ -162,7 +175,7 @@ footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#9
     try {
       log(`Completing ${flow.provider} authorization…`);
       const endpoint = flow.provider === "simkl"
-        ? `${CFG.proxyBase}/simkl/oauth/token`
+        ? `${CFG.proxyBase}/simkl/oauth2/token`
         : `${CFG.proxyBase}/trakt/oauth/token`;
       const body = {
         code, client_id: flow.provider === "simkl" ? CFG.simklClientId : CFG.traktClientId,
@@ -175,9 +188,15 @@ footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#9
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok || !data.access_token) throw new Error(data.error_description || data.error || `Token exchange failed (${response.status})`);
-      if (flow.provider === "simkl") state.simklToken = data.access_token;
-      else state.traktToken = data.access_token;
-      sessionStorage.setItem(flow.provider + "_token", data.access_token);
+      if (flow.provider === "simkl") {
+        state.simklToken = data.access_token;
+        sessionStorage.setItem("simkl_token", data.access_token);
+        if (data.refresh_token) sessionStorage.setItem("simkl_refresh_token", data.refresh_token);
+        if (data.expires_in) sessionStorage.setItem("simkl_expires_at", String(Date.now() + Number(data.expires_in) * 1000));
+      } else {
+        state.traktToken = data.access_token;
+        sessionStorage.setItem("trakt_token", data.access_token);
+      }
       log(`${flow.provider === "simkl" ? "Simkl" : "Trakt"} connected.`, "ok");
       sessionStorage.removeItem("migrate_oauth");
       history.replaceState({}, document.title, CFG.redirectUri);
@@ -188,13 +207,29 @@ footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#9
       history.replaceState({}, document.title, CFG.redirectUri);
     }
   }
+  async function refreshSimklTokenIfNeeded() {
+    const expiresAt = Number(sessionStorage.getItem("simkl_expires_at") || 0);
+    const refreshToken = sessionStorage.getItem("simkl_refresh_token");
+    if (!state.simklToken || !refreshToken || !expiresAt || Date.now() < expiresAt - 60000) return;
+    const response = await fetch(`${CFG.proxyBase}/simkl/oauth2/token`, {
+      method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({grant_type:"refresh_token", refresh_token:refreshToken, client_id:CFG.simklClientId})
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok || !data.access_token) throw new Error(data.error_description || data.error || `Simkl token refresh failed (${response.status}). Reconnect Simkl.`);
+    state.simklToken = data.access_token;
+    sessionStorage.setItem("simkl_token", data.access_token);
+    if (data.refresh_token) sessionStorage.setItem("simkl_refresh_token", data.refresh_token);
+    if (data.expires_in) sessionStorage.setItem("simkl_expires_at", String(Date.now() + Number(data.expires_in) * 1000));
+  }
   async function simklGet(path, token) {
+    await refreshSimklTokenIfNeeded();
+    token = state.simklToken || token;
     const url = new URL(CFG.simklApi + path);
-    url.searchParams.set("client_id", CFG.simklClientId);
     url.searchParams.set("app-name", CFG.appName);
     url.searchParams.set("app-version", CFG.appVersion);
     const proxyUrl = `${CFG.proxyBase}/simkl/api${url.pathname}${url.search}`;
-    const r = await fetch(proxyUrl, {headers: {"Authorization":`Bearer ${token}`, "Content-Type":"application/json"}});
+    const r = await fetch(proxyUrl, {headers: {"Authorization":`Bearer ${token}`, "simkl-api-key":CFG.simklClientId, "Content-Type":"application/json"}});
     const data = await r.json().catch(() => ({}));
     if (!r.ok) throw new Error(`Simkl ${path}: ${data.message || data.error || r.status}`);
     return data;
@@ -431,11 +466,22 @@ footer{margin-top:24px;color:#788696;font-size:11px;text-align:center}a{color:#9
   function restoreSession() {
     state.simklToken = sessionStorage.getItem("simkl_token");
     state.traktToken = sessionStorage.getItem("trakt_token");
+    const simklExpiry = Number(sessionStorage.getItem("simkl_expires_at") || 0);
+    if (state.simklToken && simklExpiry && Date.now() >= simklExpiry) {
+      state.simklToken = null;
+      sessionStorage.removeItem("simkl_token");
+      sessionStorage.removeItem("simkl_refresh_token");
+      sessionStorage.removeItem("simkl_expires_at");
+    }
     setStatus("simkl",!!state.simklToken); setStatus("trakt",!!state.traktToken);
   }
   function disconnect(provider) {
     state[provider+"Token"] = null;
     sessionStorage.removeItem(provider+"_token");
+    if (provider === "simkl") {
+      sessionStorage.removeItem("simkl_refresh_token");
+      sessionStorage.removeItem("simkl_expires_at");
+    }
     setStatus(provider,false);
     clearPreview();
     log(`${provider} disconnected from this browser session.`);
